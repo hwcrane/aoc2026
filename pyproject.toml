@@ -7,5 +7,6 @@ requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.5.5",
     "python-aoc>=0.1.6",
+    "scipy>=1.18.1",
     "sympy>=1.14.0",
 ]
