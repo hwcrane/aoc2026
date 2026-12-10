@@ -1,11 +1,11 @@
 # Useful imports
+import heapq
 import math
 from collections import defaultdict, deque
 from functools import cache
 from math import inf
 
 import numpy as np
-import pyaoc
 import scipy
 from scipy.optimize import linear_sum_assignment
 
@@ -15,10 +15,54 @@ DAY = None
 YEAR = None
 
 # The expected result from the test input, if using a test input
-TEST_RESULT = None
+TEST_RESULT = 11424
 
+def next_states(map, state):
+    directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
 
-def dfs(map, start):
+    states = []
+    for dx, dy in directions:
+        state_to_add = []
+        for rx, ry in state:
+            if map[ry + dy][rx + dx] != "#":
+                state_to_add.append((rx + dx, ry + dy))
+            else:
+                state_to_add.append((rx, ry))
+        states.append(tuple(state_to_add))
+
+    return states 
+
+def cost(state, end):
+    return max(
+        (abs(ex - sx) + abs(ey - sy) for (ex, ey), (sx, sy) in zip(end, state)),
+        default=0,
+    )
+
+def dijkatra(m, start, end):
+    dists = defaultdict(lambda: math.inf)
+    dists[start] = 0
+    costs = defaultdict(lambda: math.inf)
+    costs[start] = cost(start, end)
+    black = set()
+    heap = [(cost(start, end), start)]
+
+    while heap:
+        _, state = heapq.heappop(heap)
+        if state not in black:
+            black.add(state)
+            if state == end:
+                break
+
+            for neighbor in next_states(m, state):
+                dist_neighbour = dists[state] + 1
+                cost_neightbour = cost(neighbor, end)
+                if dist_neighbour + cost_neightbour < dists[neighbor] + costs[neighbor]:
+                    dists[neighbor] = dist_neighbour
+                    costs[neighbor] = cost_neightbour
+                    heapq.heappush(heap, (dist_neighbour + cost_neightbour, neighbor))
+    return dists[end] 
+
+def dfs(m, start):
     queue = deque([start])
     distance = {start: 0}
 
@@ -26,7 +70,7 @@ def dfs(map, start):
         current = queue.popleft()
         for direction in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
             nxt = (current[0] + direction[0], current[1] + direction[1])
-            if nxt not in distance and map[nxt[1]][nxt[0]] != "#":
+            if nxt not in distance and m[nxt[1]][nxt[0]] != "#":
                 distance[nxt] = distance[current] + 1
                 queue.append(nxt)
     return distance
@@ -80,11 +124,17 @@ def solve(filename: str) -> int:
         costs = np.array(costs)
         row_ind, col_ind = linear_sum_assignment(costs)
 
-        total *= costs[row_ind, col_ind].sum()
+        target_state = tuple(targets)
+        current_state = tuple(start_points)
+        
+        total *= dijkatra(m, current_state, target_state)
+
+
+
 
     return int(total)
 
 
-# Attempt to submit the current solve method
-pyaoc.submit(solve, PART, DAY, YEAR, test_result=TEST_RESULT, test=True)
-
+if __name__ == "__main__":
+    print(f"Test solution: {solve('test.txt')}")
+    print(f"Actual solution: {solve('input.txt')}")
